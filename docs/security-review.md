@@ -41,7 +41,25 @@ npm run test
 npm run build
 ```
 
+## Security Review Update - 2026-07-18
+
+Completed:
+
+- Replaced interval-based in-memory rate-limit cleanup with lazy pruning to avoid background timers in serverless execution.
+- Added IP normalization tests for forwarded headers and bounded limiter behavior.
+- Removed raw provider error logging from the Groq wrapper; provider failures now return `null` and use existing fallback responses.
+- Confirmed `.env.local` remains ignored and API secrets are only referenced from server-side code.
+- Confirmed client upload validation rejects malformed references and unrealistic numeric data before replacing stadium state.
+- Added a narrow `postcss@8.5.10` npm override to address the moderate PostCSS advisory through Next.js without using `npm audit fix --force`.
+
+Current dependency audit:
+
+```text
+npm audit --audit-level=moderate
+found 0 vulnerabilities
+```
+
 Residual risk:
 
-- `npm audit --audit-level=moderate` reports a PostCSS advisory through Next.js. npm currently suggests `npm audit fix --force`, which would install a breaking/downgrade path. Do not force this automatically; track the compatible Next.js patch path and upgrade normally.
-- This is still a demo app without production authentication, CSRF protection, database authorization, or rate limiting. Those are acceptable for the current competition MVP but must be added before real operational use.
+- This remains a competition MVP without production identity, CSRF protection, persistent database authorization, or distributed rate limiting. Add those before any real event operations deployment.
+- npm reports that `sharp` has an install script pending `allowScripts` approval. Review and approve it only if local image optimization requires the native sharp install path.

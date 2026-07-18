@@ -21,7 +21,5 @@ export function applyScenario(state: StadiumState, scenarioId: string): StadiumS
       )
     };
   }
-
-  console.warn(`[applyScenario] Unrecognized scenario ID: "${scenarioId}". Returning unchanged state.`);
   return state;
 }

@@ -2,17 +2,24 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useStadium } from "@/context/StadiumContext";
-import { densityPercent, densityState } from "@/types/stadium";
 import { gateRisk, zoneRisk } from "@/lib/recommendations/crowd";
 import { toTitleCase } from "@/lib/utils";
 import type { AlertPriority } from "@/types/alerts";
 import type { IncidentStatus, Severity } from "@/types/incidents";
+import type { StadiumState } from "@/types/stadium";
 
 type BriefData = {
   aiProvider?: string;
   brief?: string;
   recommendedActions?: string[];
   reason?: string;
+};
+
+type UploadValidationReport = {
+  valid: boolean;
+  errors: string[];
+  warnings: string[];
+  state?: StadiumState;
 };
 
 
@@ -26,7 +33,6 @@ export default function OrganizerPage() {
     updateIncidentStatus,
     loadUploadedState,
     resetState,
-    submitIncident,
     t,
     isInitialized
   } = useStadium();
@@ -42,7 +48,7 @@ export default function OrganizerPage() {
   const [broadcastSuccess, setBroadcastSuccess] = useState(false);
 
   // Uploader State
-  const [validationReport, setValidationReport] = useState<{ valid: boolean; errors: string[]; warnings: string[]; state?: any } | null>(null);
+  const [validationReport, setValidationReport] = useState<UploadValidationReport | null>(null);
   const [isUploading, setIsUploading] = useState(false);
 
   // Fetch or regenerate brief
@@ -59,8 +65,13 @@ export default function OrganizerPage() {
         const data = await response.json();
         setBriefData(data);
       }
-    } catch (err) {
-      console.error(err);
+    } catch {
+      setBriefData({
+        aiProvider: "fallback-template",
+        brief: "Operational brief is temporarily unavailable.",
+        recommendedActions: ["Use dashboard metrics and current alerts while the brief regenerates."],
+        reason: "The AI brief request failed or timed out."
+      });
     } finally {
       setIsBriefLoading(false);
     }
@@ -108,10 +119,10 @@ export default function OrganizerPage() {
         if (response.ok && data.valid && data.state) {
           loadUploadedState(data.state);
         }
-      } catch (err: any) {
+      } catch {
         setValidationReport({
           valid: false,
-          errors: [`Upload failed: ${err.message}`],
+          errors: ["Upload failed. Please verify the file type and schema."],
           warnings: []
         });
       } finally {
@@ -214,10 +225,10 @@ export default function OrganizerPage() {
                 const riskColor = risk.state === "critical" ? "red" : risk.state === "high" ? "blue" : risk.state === "moderate" ? "amber" : "green";
                 const operationalNotes: Record<string, string> = {
                   "gate-metlife": "NJ TRANSIT rail access & Coach USA bus toward Lot K",
-                  "gate-verizon": "NJ TRANSIT rail access — elevators available",
+                  "gate-verizon": "NJ TRANSIT rail access - elevators available",
                   "gate-hcltech": "Elevators & Plaza Level sensory pod available",
                   "gate-moodys": "Elevators & upper-floor sensory pod (3rd floor)",
-                  "gate-amex": "Public escalators available — no elevator required"
+                  "gate-amex": "Public escalators available - no elevator required"
                 };
                 const note = operationalNotes[gate.id] ?? "";
                 return (
@@ -234,7 +245,7 @@ export default function OrganizerPage() {
                       <div>
                         <h3 style={{ margin: 0, fontSize: "1.05rem" }}>{gate.name}</h3>
                         <p className="muted" style={{ margin: "2px 0 0", fontSize: "0.78rem" }}>
-                          {gate.entryExitType === "both" ? "Entry & Exit" : gate.entryExitType === "entry" ? "Entry Only" : "Exit Only"} · {gate.currentCrowd.toLocaleString()} / {gate.capacity.toLocaleString()} fans
+                          {gate.entryExitType === "both" ? "Entry & Exit" : gate.entryExitType === "entry" ? "Entry Only" : "Exit Only"} - {gate.currentCrowd.toLocaleString()} / {gate.capacity.toLocaleString()} fans
                         </p>
                       </div>
                       <div style={{ textAlign: "right", flexShrink: 0, marginLeft: "12px" }}>
@@ -255,7 +266,7 @@ export default function OrganizerPage() {
                     </div>
                     {note && (
                       <p style={{ margin: "4px 0 0", fontSize: "0.76rem", color: "var(--muted)", fontStyle: "italic", borderTop: "1px solid var(--line)", paddingTop: "6px" }}>
-                        📋 {note}
+                        Note: {note}
                       </p>
                     )}
                   </div>
@@ -414,7 +425,7 @@ export default function OrganizerPage() {
               </button>
               {broadcastSuccess && (
                 <div style={{ color: "#34d399", fontSize: "0.85rem", padding: "6px", background: "rgba(16,185,129,0.1)", borderRadius: "6px" }}>
-                  ✔ Alert broadcast successfully to volunteer screens.
+                  Alert broadcast successfully to volunteer screens.
                 </div>
               )}
             </form>
@@ -428,7 +439,7 @@ export default function OrganizerPage() {
             </p>
             <div className="form">
               <label className="field" style={{ border: "2px dashed var(--line)", padding: "16px", textAlign: "center", borderRadius: "8px", cursor: "pointer" }}>
-                <span>📁 Select JSON or CSV File</span>
+                <span>Select JSON or CSV File</span>
                 <input
                   type="file"
                   accept=".csv,.json"
@@ -453,13 +464,13 @@ export default function OrganizerPage() {
                     {validationReport.valid ? "Validation Passed" : "Validation Failed"}
                   </span>
                   {validationReport.errors?.map((err: string, idx: number) => (
-                    <p key={idx} style={{ color: "#f87171", margin: "6px 0 0" }}>❌ {err}</p>
+                    <p key={idx} style={{ color: "#f87171", margin: "6px 0 0" }}>Error: {err}</p>
                   ))}
                   {validationReport.warnings?.map((warn: string, idx: number) => (
-                    <p key={idx} style={{ color: "#fbbf24", margin: "6px 0 0" }}>⚠️ {warn}</p>
+                    <p key={idx} style={{ color: "#fbbf24", margin: "6px 0 0" }}>Warning: {warn}</p>
                   ))}
                   {validationReport.valid && (
-                    <p style={{ color: "#34d399", margin: "6px 0 0" }}>✔ New stadium state loaded into session context.</p>
+                    <p style={{ color: "#34d399", margin: "6px 0 0" }}>New stadium state loaded into session context.</p>
                   )}
                 </div>
               )}

@@ -34,7 +34,7 @@ export function IncidentReportForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!description.trim()) {
-      setMessage("⚠️ Please enter a description.");
+      setMessage("Please enter a description.");
       return;
     }
 
@@ -44,11 +44,10 @@ export function IncidentReportForm() {
     try {
       const reporterId = activeUser?.id || "anonymous-staff";
       await submitIncident(type, description.trim(), activeLocation, reporterId);
-      setMessage("✅ Incident reported successfully!");
+      setMessage("Incident reported successfully.");
       setDescription("");
     } catch (err) {
-      console.error(err);
-      setMessage("❌ Failed to report incident. Please try again.");
+      setMessage("Failed to report incident. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -71,16 +70,16 @@ export function IncidentReportForm() {
               fontSize: "0.9rem"
             }}
           >
-            <option value="medical">🩺 Medical Emergency</option>
-            <option value="security">👮 Security Concern</option>
-            <option value="lost-child">👦 Lost Child</option>
-            <option value="overcrowding">🚧 Overcrowding</option>
-            <option value="blocked-route">🚫 Blocked Route</option>
-            <option value="cleaning-required">🧹 Cleaning Required</option>
-            <option value="spill">💦 Water Spill</option>
-            <option value="broken-facility">🛠️ Broken Facility</option>
-            <option value="accessibility-assistance">♿ Accessibility Assistance</option>
-            <option value="other">❓ Other Issue</option>
+            <option value="medical">Medical Emergency</option>
+            <option value="security">Security Concern</option>
+            <option value="lost-child">Lost Child</option>
+            <option value="overcrowding">Overcrowding</option>
+            <option value="blocked-route">Blocked Route</option>
+            <option value="cleaning-required">Cleaning Required</option>
+            <option value="spill">Water Spill</option>
+            <option value="broken-facility">Broken Facility</option>
+            <option value="accessibility-assistance">Accessibility Assistance</option>
+            <option value="other">Other Issue</option>
           </select>
         </label>
 

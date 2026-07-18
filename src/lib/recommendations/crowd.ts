@@ -1,5 +1,16 @@
-import { densityPercent, densityState, type Gate, type StadiumState, type Zone } from "../../types/stadium";
+import type { DensityState, Gate, StadiumState, Zone } from "../../types/stadium";
 import type { AIInstruction } from "../../types/ai";
+function densityPercent(currentCrowd: number, capacity: number): number {
+  if (capacity <= 0) return 100;
+  return Math.round((currentCrowd / capacity) * 100);
+}
+
+function densityState(percent: number): DensityState {
+  if (percent <= 50) return "low";
+  if (percent <= 70) return "moderate";
+  if (percent <= 85) return "high";
+  return "critical";
+}
 
 export function zoneRisk(zone: Zone) {
   const percent = densityPercent(zone.currentCrowd, zone.capacity);

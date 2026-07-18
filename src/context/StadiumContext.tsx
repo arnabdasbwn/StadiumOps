@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import syntheticStateRaw from "@/data/synthetic-stadium.json";
 import { demoAlerts as initialAlerts, demoIncidents as initialIncidents, demoUsers } from "@/lib/data/stadium";
 import { validateStadiumState } from "@/lib/validation/upload";
@@ -44,17 +44,8 @@ const StadiumContext = createContext<StadiumContextType | undefined>(undefined);
 
 function safeParseStored(key: string): unknown | null {
   if (typeof window === "undefined") return null;
-  let value = window.localStorage.getItem(key);
+  const value = window.localStorage.getItem(key);
   if (!value || value.length > 500_000) return null;
-
-  // Clean up corrupted UTF-8 garbage sequences (e.g. double encoded emojis) from previous sessions
-  value = value
-    .replace(/ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¯ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â\s*/g, "⚠️ ")
-    .replace(/ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â /g, "⚠️")
-    .replace(/ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¯ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â/g, "")
-    .replace(/ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ã/g, "⚠️")
-    .replace(/ÃƒÆ’Ã†â€™/g, "")
-    .replace(/ÃƒÆ’/g, "");
 
   try {
     return JSON.parse(value);
@@ -133,16 +124,16 @@ export function StadiumProvider({ children }: { children: React.ReactNode }) {
     return dict[key] || translations["en"][key] || key;
   }, [language]);
 
-  const acknowledgeAlert = (alertId: string, volunteerId: string) => {
+  const acknowledgeAlert = useCallback((alertId: string, volunteerId: string) => {
     setAlerts((prev) =>
       prev.map((alert) => {
         if (alert.id !== alertId || alert.acknowledgedBy.includes(volunteerId)) return alert;
         return { ...alert, acknowledgedBy: [...alert.acknowledgedBy, volunteerId] };
       })
     );
-  };
+  }, []);
 
-  const submitIncident = async (type: IncidentType, description: string, locationId: string, reporterId: string) => {
+  const submitIncident = useCallback(async (type: IncidentType, description: string, locationId: string, reporterId: string) => {
     const safeDescription = sanitizeUserText(description);
     const safeLocationId = sanitizeUserText(locationId).slice(0, 100) || "unknown-location";
     const safeReporterId = sanitizeUserText(reporterId).slice(0, 100) || "unknown-reporter";
@@ -199,13 +190,13 @@ export function StadiumProvider({ children }: { children: React.ReactNode }) {
       };
       setAlerts((prev) => [newAlert, ...prev].slice(0, MAX_STORED_COLLECTION));
     }
-  };
+  }, []);
 
-  const updateIncidentStatus = (incidentId: string, status: IncidentStatus) => {
+  const updateIncidentStatus = useCallback((incidentId: string, status: IncidentStatus) => {
     setIncidents((prev) => prev.map((inc) => (inc.id === incidentId ? { ...inc, status } : inc)));
-  };
+  }, []);
 
-  const triggerScenario = async (scenarioId: string) => {
+  const triggerScenario = useCallback(async (scenarioId: string) => {
     try {
       const response = await fetch("/api/simulate", {
         method: "POST",
@@ -248,9 +239,9 @@ export function StadiumProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Keep current demo state if simulation fails.
     }
-  };
+  }, []);
 
-  const sendBroadcast = (message: string, zoneId?: string, priority: AlertPriority = "info") => {
+  const sendBroadcast = useCallback((message: string, zoneId?: string, priority: AlertPriority = "info") => {
     const safeMessage = sanitizeUserText(message).slice(0, 500);
     const safeZoneId = zoneId ? sanitizeUserText(zoneId).slice(0, 100) : undefined;
     const newAlert: Alert = {
@@ -265,21 +256,21 @@ export function StadiumProvider({ children }: { children: React.ReactNode }) {
       createdAt: new Date().toISOString()
     };
     setAlerts((prev) => [newAlert, ...prev].slice(0, MAX_STORED_COLLECTION));
-  };
+  }, []);
 
-  const loadUploadedState = (state: StadiumState) => {
+  const loadUploadedState = useCallback((state: StadiumState) => {
     if (validateStadiumState(state).valid) setStadiumState(state);
-  };
+  }, []);
 
-  const resetState = () => {
+  const resetState = useCallback(() => {
     setStadiumState(initialStadiumState);
     setAlerts(initialAlerts);
     setIncidents(initialIncidents);
     setActiveUser(demoUsers[0]);
     if (typeof window !== "undefined") Object.values(STORAGE_KEYS).forEach((key) => window.localStorage.removeItem(key));
-  };
+  }, []);
 
-  const changeActiveUser = (userId: string, customName?: string) => {
+  const changeActiveUser = useCallback((userId: string, customName?: string) => {
     const safeName = customName ? sanitizeUserText(customName).slice(0, 80) : undefined;
     let user = demoUsers.find((u) => u.id === userId);
     if (!user) {
@@ -295,30 +286,46 @@ export function StadiumProvider({ children }: { children: React.ReactNode }) {
       user = { ...user, name: safeName };
     }
     setActiveUser(user);
-  };
+  }, []);
+
+  const contextValue = useMemo<StadiumContextType>(() => ({
+    stadiumState,
+    alerts,
+    incidents,
+    activeUser,
+    users: demoUsers,
+    isInitialized,
+    acknowledgeAlert,
+    submitIncident,
+    updateIncidentStatus,
+    triggerScenario,
+    sendBroadcast,
+    loadUploadedState,
+    resetState,
+    changeActiveUser,
+    language,
+    setLanguage,
+    t
+  }), [
+    stadiumState,
+    alerts,
+    incidents,
+    activeUser,
+    isInitialized,
+    acknowledgeAlert,
+    submitIncident,
+    updateIncidentStatus,
+    triggerScenario,
+    sendBroadcast,
+    loadUploadedState,
+    resetState,
+    changeActiveUser,
+    language,
+    t
+  ]);
 
   return (
-    <StadiumContext.Provider
-      value={{
-        stadiumState,
-        alerts,
-        incidents,
-        activeUser,
-        users: demoUsers,
-        isInitialized,
-        acknowledgeAlert,
-        submitIncident,
-        updateIncidentStatus,
-        triggerScenario,
-        sendBroadcast,
-        loadUploadedState,
-        resetState,
-        changeActiveUser,
-        language,
-        setLanguage,
-        t
-      }}
-    >
+    <StadiumContext.Provider value={contextValue}>
       {children}
     </StadiumContext.Provider>
   );

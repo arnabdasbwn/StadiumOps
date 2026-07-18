@@ -34,16 +34,13 @@ export async function callGroq(
     });
 
     if (!response.ok) {
-      console.error(`Groq API request failed with status ${response.status}.`);
       return null;
     }
 
     const data = await response.json() as { choices?: Array<{ message?: { content?: unknown } }> };
     const resultText = data.choices?.[0]?.message?.content;
     return typeof resultText === "string" ? resultText : null;
-  } catch (error) {
-    const message = error instanceof Error ? error.name : "UnknownError";
-    console.error(`Groq API request failed: ${message}.`);
+  } catch {
     return null;
   } finally {
     clearTimeout(timeout);

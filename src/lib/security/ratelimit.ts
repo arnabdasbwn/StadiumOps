@@ -1,8 +1,8 @@
 /**
  * Lightweight in-memory rate limiter for Next.js API routes.
  *
- * Uses a sliding-window token-bucket per IP. Resets automatically via TTL cleanup.
- * NOT suitable for multi-instance deployments (use Redis there) — fine for single-instance/Vercel Edge.
+ * This is intentionally process-local for demo deployments. Use a shared store
+ * such as Redis for multi-instance production rate limiting.
  */
 
 interface Bucket {
@@ -11,50 +11,64 @@ interface Bucket {
 }
 
 const store = new Map<string, Bucket>();
-
-// Prune expired entries every 5 minutes to avoid memory leaks
-setInterval(() => {
-  const now = Date.now();
-  for (const [key, bucket] of store.entries()) {
-    if (bucket.resetAt < now) store.delete(key);
-  }
-}, 5 * 60 * 1_000);
+const PRUNE_INTERVAL_MS = 5 * 60 * 1_000;
+let nextPruneAt = 0;
 
 export interface RateLimitConfig {
-  /** Max requests allowed in the window */
+  /** Max requests allowed in the window. */
   limit: number;
-  /** Window duration in milliseconds */
+  /** Window duration in milliseconds. */
   windowMs: number;
 }
 
+function pruneExpired(now: number) {
+  if (now < nextPruneAt) return;
+  nextPruneAt = now + PRUNE_INTERVAL_MS;
+
+  for (const [key, bucket] of store.entries()) {
+    if (bucket.resetAt < now) store.delete(key);
+  }
+}
+
+function normalizeIp(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return "unknown";
+  return trimmed.replace(/[^a-zA-Z0-9:.\-_[\]]/g, "").slice(0, 80) || "unknown";
+}
+
 /**
- * Returns `true` if the request should be blocked (rate limit exceeded).
- * Call at the top of each API route handler.
+ * Returns true when a request should be blocked.
  */
 export function isRateLimited(ip: string, namespace: string, config: RateLimitConfig): boolean {
-  const key = `${namespace}:${ip}`;
   const now = Date.now();
+  pruneExpired(now);
+
+  const limit = Math.max(1, Math.floor(config.limit));
+  const windowMs = Math.max(1_000, Math.floor(config.windowMs));
+  const key = `${namespace}:${normalizeIp(ip)}`;
   const bucket = store.get(key);
 
   if (!bucket || bucket.resetAt < now) {
-    // New or expired window — fresh bucket
-    store.set(key, { count: 1, resetAt: now + config.windowMs });
+    store.set(key, { count: 1, resetAt: now + windowMs });
     return false;
   }
 
-  if (bucket.count >= config.limit) return true;
+  if (bucket.count >= limit) return true;
 
   bucket.count += 1;
   return false;
 }
 
 /**
- * Extract the real client IP from Next.js request headers.
- * Falls back to "unknown" if not available (e.g. local dev).
+ * Extract the best available client IP from common proxy headers.
  */
 export function getClientIp(request: Request): string {
-  // Vercel / Cloudflare / standard proxies
   const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0].trim();
-  return request.headers.get("x-real-ip") ?? "unknown";
+  if (forwarded) return normalizeIp(forwarded.split(",")[0]);
+  return normalizeIp(request.headers.get("x-real-ip") ?? "unknown");
+}
+
+export function clearRateLimitStoreForTests() {
+  store.clear();
+  nextPruneAt = 0;
 }

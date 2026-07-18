@@ -1,13 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useStadium } from "@/context/StadiumContext";
-import { densityPercent, densityState } from "@/types/stadium";
 import { zoneRisk } from "@/lib/recommendations/crowd";
 import emergencyPhrases from "@/data/emergency-phrases.json";
 import { toTitleCase } from "@/lib/utils";
 import type { IncidentType } from "@/types/incidents";
-import type { AlertPriority } from "@/types/alerts";
 import type { AIInstruction } from "@/types/ai";
 
 type ChatResponse = AIInstruction & { aiProvider?: string; promptPreview?: string };
@@ -17,7 +15,6 @@ export default function VolunteerPage() {
   const {
     stadiumState,
     alerts,
-    incidents,
     activeUser,
     acknowledgeAlert,
     submitIncident,
@@ -34,7 +31,7 @@ export default function VolunteerPage() {
   // AI Chat States
   const [chatQuestion, setChatQuestion] = useState("");
   const [isChatLoading, setIsChatLoading] = useState(false);
-    const [chatResponse, setChatResponse] = useState<ChatResponse | null>(null);
+  const [chatResponse, setChatResponse] = useState<ChatResponse | null>(null);
   const [translationResponse, setTranslationResponse] = useState<ChatResponse | null>(null);
 
   // Quick Action translation states
@@ -57,8 +54,6 @@ export default function VolunteerPage() {
     }
   }, [isInitialized, activeUser?.assignedZoneId]);
 
-  if (!isInitialized) return null; // Wait for state to load
-
   const handleAssignedLocationChange = (locationId: string) => {
 
     setSelectedZoneId(locationId);
@@ -68,7 +63,7 @@ export default function VolunteerPage() {
   };
 
 
-  const currentZone = (() => {
+  const currentZone = useMemo(() => {
     const zone = stadiumState.zones.find((z) => z.id === selectedZoneId);
     if (zone) return zone;
     const gate = stadiumState.gates.find((g) => g.id === selectedZoneId);
@@ -80,16 +75,16 @@ export default function VolunteerPage() {
       return stadiumState.zones.find((z) => z.id === amenity.zoneId) || stadiumState.zones[0];
     }
     return stadiumState.zones[0];
-  })();
-  const risk = currentZone ? zoneRisk(currentZone) : { percent: 0, state: "low" };
+  }, [selectedZoneId, stadiumState.amenities, stadiumState.gates, stadiumState.zones]);
+  const risk = useMemo(() => currentZone ? zoneRisk(currentZone) : { percent: 0, state: "low" as const }, [currentZone]);
 
   // Filter alerts for this volunteer (active alerts in their zone or general alerts, not fully acknowledged by them)
-  const activeAlerts = alerts.filter(
+  const activeAlerts = useMemo(() => alerts.filter(
     (alert) =>
       alert.targetRole === "volunteer" &&
       (!alert.targetZoneId || alert.targetZoneId === selectedZoneId) &&
       (!activeUser || !alert.acknowledgedBy.includes(activeUser.id))
-  );
+  ), [activeUser, alerts, selectedZoneId]);
 
   const handleChatSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -215,16 +210,15 @@ export default function VolunteerPage() {
       setIncidentSuccess(true);
       setIncidentDescription("");
       
-      const timer = setTimeout(() => setIncidentSuccess(false), 5000);
-      return () => clearTimeout(timer);
-    } catch (err) {
-      console.error(err);
+      window.setTimeout(() => setIncidentSuccess(false), 5000);
+    } catch {
+      setIncidentSuccess(false);
     } finally {
       setIsIncidentSubmitting(false);
     }
   };
 
-  const phrases = (emergencyPhrases as Record<string, string[]>)[language] || emergencyPhrases.en;
+  const phrases = useMemo(() => (emergencyPhrases as Record<string, string[]>)[language] || emergencyPhrases.en, [language]);
 
 
   const renderTranslationResponse = (response: ChatResponse | null) => {
@@ -317,7 +311,7 @@ export default function VolunteerPage() {
                   marginTop: "6px"
                 }}
               >
-                <strong style={{ color: "#f87171" }}>⚠️ Escalation Status: {response.escalationStatus}</strong>
+                <strong style={{ color: "#f87171" }}>Escalation Status: {response.escalationStatus}</strong>
                 <p style={{ margin: "4px 0 0", fontSize: "0.85rem" }}>
                   Follow local escalation guidelines. Communicate with control room immediately.
                 </p>
@@ -328,6 +322,8 @@ export default function VolunteerPage() {
       </div>
     );
   };
+
+  if (!isInitialized) return null;
 
   return (
     <main className="main">
@@ -562,7 +558,7 @@ export default function VolunteerPage() {
 
               {incidentSuccess && (
                 <div style={{ color: "#34d399", fontSize: "0.85rem", padding: "8px", background: "rgba(16,185,129,0.1)", borderRadius: "6px" }}>
-                  ✅ Incident successfully reported to the control room. AI summary generated and dispatched to venue staff.
+                  Success: Incident successfully reported to the control room. AI summary generated and dispatched to venue staff.
                 </div>
               )}
             </form>

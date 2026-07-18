@@ -1,24 +1,28 @@
 {
-    "name":  "stadiumops-volunteer-copilot",
-    "version":  "0.1.0",
-    "private":  true,
-    "scripts":  {
-                    "dev":  "next dev",
-                    "build":  "next build",
-                    "start":  "next start",
-                    "lint":  "npm run typecheck",
-                    "typecheck":  "tsc --noEmit",
-                    "test": "node --experimental-strip-types --test tests/smoke.test.mjs tests/access-control/access.test.ts tests/ai-fallback/fallback.test.ts tests/recommendations/recommendations.test.ts tests/validation/upload.test.ts tests/multilingual/i18n.test.ts"
-                },
-    "dependencies":  {
-                         "next":  "^15.4.0",
-                         "react":  "^19.1.0",
-                         "react-dom":  "^19.1.0"
-                     },
-    "devDependencies":  {
-                            "@types/node":  "^22.10.0",
-                            "@types/react":  "^19.0.0",
-                            "@types/react-dom":  "^19.0.0",
-                            "typescript":  "^5.7.0"
-                        }
+  "name": "stadiumops-volunteer-copilot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "npm run typecheck",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/smoke.test.mjs tests/access-control/access.test.ts tests/ai-fallback/fallback.test.ts tests/recommendations/recommendations.test.ts tests/validation/upload.test.ts tests/multilingual/i18n.test.ts tests/security/ratelimit.test.ts"
+  },
+  "dependencies": {
+    "next": "^15.4.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.7.0"
+  },
+  "overrides": {
+    "postcss": "8.5.10"
+  }
 }
