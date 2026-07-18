@@ -1,0 +1,7 @@
+[
+  { "id": "gate-surge", "title": "Verizon Gate Crowd Surge", "action": "Increase Verizon Gate to critical density and redirect fans toward MetLife Gate." },
+  { "id": "wheelchair-route", "title": "Wheelchair Fan Needs Route", "action": "Find a step-free route from East Plaza to the upper concourse family support area near Sections 324-328." },
+  { "id": "medical-incident", "title": "Medical Incident", "action": "Report a high severity medical incident in East Plaza." },
+  { "id": "custom-upload", "title": "Evaluator Upload", "action": "Upload CSV or JSON data and validate before replacing demo state." },
+  { "id": "lost-fan-fr", "title": "Multilingual Lost Fan", "action": "Translate and respond to a French fan direction request at MetLife Stadium." }
+]

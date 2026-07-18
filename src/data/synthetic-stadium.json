@@ -1,0 +1,138 @@
+{
+  "name": "MetLife Stadium - FIFA Final Operations",
+  "zones": [
+    {
+      "id": "zone-plaza-east",
+      "name": "Verizon Gate / East Plaza",
+      "capacity": 6200,
+      "currentCrowd": 5480,
+      "nearestGateIds": ["gate-verizon", "gate-hcltech"],
+      "nearestAmenityIds": ["guest-124", "food-halal-126", "access-verizon"],
+      "accessibilityRouteAvailable": true,
+      "riskStatus": "critical",
+      "assignedVolunteerIds": ["vol-2"]
+    },
+    {
+      "id": "zone-plaza-south",
+      "name": "MetLife Gate / South Plaza",
+      "capacity": 7000,
+      "currentCrowd": 3200,
+      "nearestGateIds": ["gate-metlife", "gate-amex"],
+      "nearestAmenityIds": ["guest-149", "transport-rail", "transport-lot-k"],
+      "accessibilityRouteAvailable": true,
+      "riskStatus": "normal",
+      "assignedVolunteerIds": ["vol-1"]
+    },
+    {
+      "id": "zone-upper-family",
+      "name": "Upper Concourse Family Support near Sections 324-328",
+      "capacity": 4200,
+      "currentCrowd": 2500,
+      "nearestGateIds": ["gate-verizon"],
+      "nearestAmenityIds": ["guest-324", "guest-328"],
+      "accessibilityRouteAvailable": true,
+      "riskStatus": "watch",
+      "assignedVolunteerIds": ["vol-3"]
+    }
+  ],
+  "gates": [
+    {
+      "id": "gate-verizon",
+      "name": "Verizon Gate",
+      "entryExitType": "both",
+      "capacity": 3200,
+      "currentCrowd": 2920,
+      "queueMinutes": 21,
+      "status": "crowded",
+      "nearbyZoneIds": ["zone-plaza-east"]
+    },
+    {
+      "id": "gate-metlife",
+      "name": "MetLife Gate",
+      "entryExitType": "both",
+      "capacity": 3600,
+      "currentCrowd": 1420,
+      "queueMinutes": 7,
+      "status": "open",
+      "nearbyZoneIds": ["zone-plaza-south"]
+    },
+    {
+      "id": "gate-hcltech",
+      "name": "HCLTech Entrance",
+      "entryExitType": "entry",
+      "capacity": 2600,
+      "currentCrowd": 1350,
+      "queueMinutes": 8,
+      "status": "open",
+      "nearbyZoneIds": ["zone-plaza-east"]
+    },
+    {
+      "id": "gate-moodys",
+      "name": "Moody's Entrance",
+      "entryExitType": "both",
+      "capacity": 2600,
+      "currentCrowd": 1600,
+      "queueMinutes": 9,
+      "status": "open",
+      "nearbyZoneIds": ["zone-upper-family"]
+    },
+    {
+      "id": "gate-amex",
+      "name": "AMEX Entrance",
+      "entryExitType": "entry",
+      "capacity": 2400,
+      "currentCrowd": 980,
+      "queueMinutes": 5,
+      "status": "open",
+      "nearbyZoneIds": ["zone-plaza-south"]
+    }
+  ],
+  "amenities": [
+    { "id": "guest-124", "name": "Guest Services near Section 124", "type": "accessibility-help", "zoneId": "zone-plaza-east", "status": "open" },
+    { "id": "guest-149", "name": "Guest Services near Section 149", "type": "accessibility-help", "zoneId": "zone-plaza-south", "status": "open" },
+    { "id": "guest-324", "name": "Guest Services near Section 324", "type": "accessibility-help", "zoneId": "zone-upper-family", "status": "open" },
+    { "id": "guest-328", "name": "Guest Services near Section 328", "type": "accessibility-help", "zoneId": "zone-upper-family", "status": "open" },
+    { "id": "food-halal-126", "name": "Shah's Halal near Section 126", "type": "food", "zoneId": "zone-plaza-east", "status": "open" },
+    { "id": "transport-rail", "name": "Meadowlands Rail Service", "type": "transport", "zoneId": "zone-plaza-south", "status": "busy" },
+    { "id": "transport-lot-k", "name": "Coach USA Bus Area - Lot K", "type": "transport", "zoneId": "zone-plaza-south", "status": "open" },
+    { "id": "access-verizon", "name": "Verizon Gate Elevators", "type": "accessibility-help", "zoneId": "zone-plaza-east", "status": "open" }
+  ],
+  "routes": [
+    {
+      "id": "route-verizon-metlife",
+      "startId": "gate-verizon",
+      "endId": "gate-metlife",
+      "estimatedMinutes": 6,
+      "crowdLevel": "moderate",
+      "accessibilitySupport": true,
+      "stepFree": true,
+      "blocked": false,
+      "safetyScore": 88,
+      "landmarks": ["Verizon Gate plaza", "outer concourse walkway", "MetLife Gate signs"]
+    },
+    {
+      "id": "route-east-upper-family",
+      "startId": "zone-plaza-east",
+      "endId": "zone-upper-family",
+      "estimatedMinutes": 8,
+      "crowdLevel": "moderate",
+      "accessibilitySupport": true,
+      "stepFree": true,
+      "blocked": false,
+      "safetyScore": 89,
+      "landmarks": ["Verizon elevator lobby", "upper concourse signs", "Guest Services 324"]
+    },
+    {
+      "id": "route-stairs-upper-family",
+      "startId": "zone-plaza-east",
+      "endId": "zone-upper-family",
+      "estimatedMinutes": 4,
+      "crowdLevel": "high",
+      "accessibilitySupport": false,
+      "stepFree": false,
+      "blocked": false,
+      "safetyScore": 50,
+      "landmarks": ["public stairwell"]
+    }
+  ]
+}
